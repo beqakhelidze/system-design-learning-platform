@@ -1,0 +1,140 @@
+## Introduction to Scalability
+
+Scalability is the ability of a system to handle more load by adding resources. Load can mean more users, more requests per second, or more stored data. A scalable system keeps serving requests as that load grows.
+
+<MermaidDiagram
+  title="Load grows, service continues"
+  caption="More users send more requests. A scalable system adds capacity and keeps answering those requests."
+  chart={`flowchart LR
+    Users[More users]
+    Requests[More requests]
+    System[Application]
+    Capacity[Added capacity]
+
+    Users --> Requests --> System
+    Capacity --> System
+  `}
+/>
+
+## Why Scalability Matters
+
+A small app can run on one server. Real products grow. Traffic rises during launches and peak hours, and stored data keeps increasing. One machine has a fixed CPU, memory, disk, and network limit.
+
+When load passes that limit, responses slow down, queues grow, and requests start to fail. Scalability is the plan for adding capacity before that happens, so the product can grow without a rewrite.
+
+## Vertical Scaling (Scale Up)
+
+Vertical scaling makes one server stronger. The team adds CPU, memory, faster disks, or a bigger network link to the same machine.
+
+This is often the first step because the application can stay unchanged. One process still owns the work, so there is no need to split traffic or share state across servers.
+
+The limit is the largest machine available. Upgrading can also require downtime, and one stronger server is still one point of failure.
+
+<MermaidDiagram
+  title="Scale up one server"
+  caption="The same server stays in place. CPU, memory, and disk increase so that one machine can carry more load."
+  chart={`flowchart LR
+    Before[Server: 4 CPU, 8 GB]
+    After[Server: 16 CPU, 64 GB]
+
+    Before --> After
+  `}
+/>
+
+## Horizontal Scaling (Scale Out)
+
+Horizontal scaling adds more servers and spreads the load across them. A load balancer receives requests and sends each request to one of the servers.
+
+This can grow past the size of one machine. If one server fails, the others can keep serving traffic.
+
+The cost is complexity. Servers must share or replicate data, sessions cannot live only in one machine's memory, and the load balancer becomes part of the design.
+
+<MermaidDiagram
+  title="Scale out across servers"
+  caption="The load balancer spreads requests across several application servers. Capacity grows by adding another server."
+  chart={`flowchart LR
+    Client[Client]
+    LB[Load balancer]
+    AppA[App server A]
+    AppB[App server B]
+    AppC[App server C]
+
+    Client --> LB
+    LB --> AppA
+    LB --> AppB
+    LB --> AppC
+  `}
+/>
+
+## Vertical vs Horizontal — Comparison
+
+<div className="mt-4 overflow-x-auto">
+<table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+  <thead>
+    <tr className="border-b border-border">
+      <th className="py-2 pr-3 font-semibold text-foreground">Question</th>
+      <th className="py-2 pr-3 font-semibold text-foreground">Vertical scaling</th>
+      <th className="py-2 font-semibold text-foreground">Horizontal scaling</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr className="border-b border-border">
+      <td className="py-2 pr-3 text-foreground">How capacity grows</td>
+      <td className="py-2 pr-3 text-foreground">Make one server stronger</td>
+      <td className="py-2 text-foreground">Add more servers</td>
+    </tr>
+    <tr className="border-b border-border">
+      <td className="py-2 pr-3 text-foreground">Main limit</td>
+      <td className="py-2 pr-3 text-foreground">Largest available machine</td>
+      <td className="py-2 text-foreground">Coordination between servers</td>
+    </tr>
+    <tr className="border-b border-border">
+      <td className="py-2 pr-3 text-foreground">Application change</td>
+      <td className="py-2 pr-3 text-foreground">Often small</td>
+      <td className="py-2 text-foreground">Usually needs load balancing and shared state</td>
+    </tr>
+    <tr className="border-b border-border">
+      <td className="py-2 pr-3 text-foreground">Failure</td>
+      <td className="py-2 pr-3 text-foreground">One server can take the service down</td>
+      <td className="py-2 text-foreground">Other servers can keep serving</td>
+    </tr>
+    <tr>
+      <td className="py-2 pr-3 text-foreground">Useful when</td>
+      <td className="py-2 pr-3 text-foreground">Load is moderate and the app is simple</td>
+      <td className="py-2 text-foreground">Load is high or must survive a server failure</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+## Monitoring, alerting, and auto scaling
+
+Scaling only works if the team can see when capacity is no longer enough, and can add or remove capacity in time.
+
+### Monitoring
+
+Monitoring measures the system's condition. It collects signals such as CPU, memory, request rate, error rate, and latency, so engineers can see whether the system is healthy under the current load.
+
+### Alerting
+
+Alerting notifies engineers when thresholds are exceeded. For example, an alert can fire when CPU stays above 80% or when latency crosses a set limit. The alert tells the team to investigate or to add capacity.
+
+### Auto scaling
+
+Auto scaling automatically changes infrastructure capacity based on configured policies. A policy can add servers when load rises and remove them when load falls, without waiting for a person to resize the system by hand.
+
+<MermaidDiagram
+  title="From measurement to capacity change"
+  caption="Monitoring measures the system. Alerting notifies engineers when a threshold is crossed. Auto scaling changes capacity from the configured policy."
+  chart={`flowchart LR
+    System[Application]
+    Monitor[Monitoring]
+    Alert[Alerting]
+    Scale[Auto scaling]
+    Engineer[Engineer]
+
+    System --> Monitor
+    Monitor --> Alert --> Engineer
+    Monitor --> Scale --> System
+  `}
+/>

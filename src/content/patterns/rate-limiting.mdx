@@ -1,0 +1,123 @@
+## Why it became needed
+
+A public API is shared. Many clients use the same servers, databases, and network. One client can send far more requests than the service was built to handle. That client may be a broken retry loop, a scraper, a buggy app, or an attack.
+
+Without a limit, that traffic uses the CPU, database connections, and bandwidth that other users need. Pages slow down, queues grow, and the service can fail for everyone. Adding more servers helps for a while, but a single noisy caller can still flood the new capacity.
+
+Rate limiting became a normal part of real applications because the service needs a hard cap per caller. Each user, API key, or IP can send only a set number of requests in a time window. Extra requests are rejected early, so the rest of the system stays available.
+
+Rate limiting caps how many requests a caller can send in a time window. Requests inside the limit pass. Extra requests are rejected with `429 Too Many Requests`.
+
+<MermaidDiagram
+  title="Where the limiter sits"
+  caption="Allowed requests continue to the service. If the limiter rejects the caller, the gateway returns 429 and the service is not called."
+  chart={`flowchart LR
+    Client[Client]
+    Gateway[API gateway]
+    Limiter[Rate limiter]
+    Store[(Counter store)]
+    Service[Application service]
+
+    Client --> Gateway --> Limiter --> Service
+    Limiter --> Store
+  `}
+/>
+
+<MermaidDiagram
+  title="Allowed and rejected requests"
+  caption="Both requests start the same way. After the limit is reached, the limiter returns 429 and the service is not called."
+  chart={`sequenceDiagram
+    participant Client
+    participant Gateway as API gateway
+    participant Limiter as Rate limiter
+    participant Service as Application service
+
+    Client->>Gateway: POST /payments
+    Gateway->>Limiter: check apiKey=acme
+    Limiter-->>Gateway: allowed, 3/5
+    Gateway->>Service: forward
+    Service-->>Client: 200 OK
+
+    Client->>Gateway: POST /payments
+    Gateway->>Limiter: check apiKey=acme
+    Limiter-->>Gateway: rejected, 5/5
+    Gateway-->>Client: 429
+  `}
+/>
+
+## Types
+
+### Fixed window
+
+A fixed window counts requests in clock intervals, such as every 10 seconds. The counter starts at 0 when the interval begins. Requests are accepted until the limit is reached. Extra requests are rejected until the next interval starts and the counter resets.
+
+#### Disadvantage
+
+A client can send the full limit at the end of one window and again at the start of the next window. In a short moment, almost twice the limit can pass.
+
+<RateLimiterTypes kind="fixed-window" />
+
+### Sliding window
+
+A sliding window counts only the requests from the last interval, for example the last 10 seconds. As time moves forward, older requests leave the count. A new request is accepted when fewer than the limit still sit inside that moving window.
+
+#### Disadvantage
+
+The limiter must remember the time of each recent request. That uses more memory and more work than a single counter, especially when many callers are active.
+
+<RateLimiterTypes kind="sliding-window" />
+
+### Token bucket
+
+A token bucket holds tokens up to the limit. Each accepted request spends one token. Tokens refill over time at a steady rate. If the bucket is empty, the request is rejected. While tokens remain, a short burst of requests can pass.
+
+#### Disadvantage
+
+A full bucket allows a burst of requests all at once. The average rate stays limited, but the service can still receive a sudden spike up to the bucket size.
+
+<RateLimiterTypes kind="token-bucket" />
+
+## Distributed rate limiter
+
+A single server can keep the request count in memory. A real API usually runs many gateway or application servers behind a load balancer. If each server keeps its own count, a client can send the full limit to every server. The total traffic then exceeds the limit the service meant to enforce.
+
+A distributed rate limiter keeps one shared count for each caller. Every server checks and updates that shared store before it accepts a request. A common store is Redis, because the update can be atomic and the key can expire when the window ends.
+
+The shared store adds a network call on the request path. The update must be atomic, so two servers cannot both read the same count and both allow the request. If the store is slow or unavailable, the service has to choose whether to reject requests or allow them and temporarily lose the limit.
+
+<MermaidDiagram
+  title="Local counters on each server"
+  caption="Each server allows 5 requests. The client sends 5 requests to server A and 5 to server B, so 10 requests pass even though the intended limit is 5."
+  chart={`flowchart LR
+    Client[Client]
+    LB[Load balancer]
+    ServerA[API server A]
+    ServerB[API server B]
+    CountA[(Local count A)]
+    CountB[(Local count B)]
+
+    Client --> LB
+    LB --> ServerA
+    LB --> ServerB
+    ServerA --> CountA
+    ServerB --> CountB
+  `}
+/>
+
+<MermaidDiagram
+  title="One shared counter"
+  caption="Both servers check the same shared count. After 5 accepted requests, the next request from that client is rejected on either server."
+  chart={`flowchart LR
+    Client[Client]
+    LB[Load balancer]
+    ServerA[API server A]
+    ServerB[API server B]
+    Store[(Shared counter store)]
+
+    Client --> LB
+    LB --> ServerA
+    LB --> ServerB
+    ServerA --> Store
+    ServerB --> Store
+  `}
+/>

@@ -57,7 +57,7 @@ Avoid unnecessary client-side JavaScript.
 Read the matching skill before doing that kind of work:
 
 - Visual identity, layout, accessibility, and responsive design: `.cursor/skills/platform-design/SKILL.md`
-- Topic structure, educational writing, and content modeling: `.cursor/skills/educational-content/SKILL.md`
+- Topic structure, educational writing, and content modeling: `.cursor/skills/educational-content/SKILL.md`. Follow the topic page pattern there when writing or changing a topic.
 - Architecture diagrams and interactive simulations: `.cursor/skills/diagrams-and-simulations/SKILL.md`
 
 ---

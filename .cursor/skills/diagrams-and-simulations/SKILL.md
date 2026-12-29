@@ -16,13 +16,15 @@ They must explain architecture, not simply decorate pages.
 Every diagram should:
 
 - Have a clear purpose.
+- Come after the explanation it illustrates.
 - Use meaningful component names.
 - Show directional relationships.
 - Distinguish synchronous and asynchronous communication.
 - Identify important boundaries.
 - Avoid unnecessary connections.
 - Include a legend when visual semantics are not obvious.
-- Remain readable on smaller screens.
+- Stay compact and readable on smaller screens.
+- Remain usable without shrinking labels into unreadability. On small screens, allow horizontal scrolling when needed.
 
 ### Component visual language
 
@@ -76,14 +78,23 @@ Examples:
 
 ### Rate Limiter Simulation
 
+Give each limiter type on the page its own interactive diagram.
+
+Cover the types the page includes. The current Rate limiting page uses:
+- Fixed window
+- Sliding window
+- Token bucket
+
 Allow users to:
 - Configure request limits.
 - Configure time windows.
 - Generate requests.
 - Observe accepted requests.
 - Observe rejected requests.
-- Visualize the counter.
-- Understand window resets.
+- Visualize the limiter state with animation driven by the real simulation.
+- Understand window resets, sliding expiry, and token refill.
+
+Place the main controls directly under the visual.
 
 ### Load Balancer Simulation
 

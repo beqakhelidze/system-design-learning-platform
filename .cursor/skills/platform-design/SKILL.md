@@ -65,6 +65,8 @@ Use:
 
 Do not make long educational articles too wide.
 
+Keep diagrams compact. Put the main interactive controls directly under the visual they change.
+
 ---
 
 ## 2. Accessibility
