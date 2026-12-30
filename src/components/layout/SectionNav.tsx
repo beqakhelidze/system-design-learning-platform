@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { categories } from "@/content/categories";
 
@@ -13,25 +14,29 @@ export function SectionNav({
   selectedCategoryId,
   selectedTopicId,
 }: SectionNavProps) {
+  const pathname = usePathname();
+  const [, pathCategoryId, pathTopicId] = pathname.split("/");
+  const activeCategoryId = selectedCategoryId ?? (pathCategoryId || undefined);
+  const activeTopicId = selectedTopicId ?? (pathTopicId || undefined);
   const [expandedIds, setExpandedIds] = useState<string[]>(
-    selectedCategoryId ? [selectedCategoryId] : [],
+    activeCategoryId ? [activeCategoryId] : [],
   );
-  const previousSelectedCategoryId = useRef(selectedCategoryId);
+  const previousSelectedCategoryId = useRef(activeCategoryId);
 
   useEffect(() => {
     if (
-      selectedCategoryId &&
-      selectedCategoryId !== previousSelectedCategoryId.current
+      activeCategoryId &&
+      activeCategoryId !== previousSelectedCategoryId.current
     ) {
       setExpandedIds((current) =>
-        current.includes(selectedCategoryId)
+        current.includes(activeCategoryId)
           ? current
-          : [...current, selectedCategoryId],
+          : [...current, activeCategoryId],
       );
     }
 
-    previousSelectedCategoryId.current = selectedCategoryId;
-  }, [selectedCategoryId]);
+    previousSelectedCategoryId.current = activeCategoryId;
+  }, [activeCategoryId]);
 
   function toggleCategory(categoryId: string) {
     setExpandedIds((current) =>
@@ -75,7 +80,7 @@ export function SectionNav({
                 className="border-b border-border py-2 pl-8"
               >
                 {category.topics.map((topic) => {
-                  const isTopicCurrent = topic.id === selectedTopicId;
+                  const isTopicCurrent = topic.id === activeTopicId;
 
                   return (
                     <li key={topic.id}>

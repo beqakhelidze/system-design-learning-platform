@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PlatformShell } from "@/components/layout/PlatformShell";
+import { RouteLoading } from "@/components/layout/RouteLoading";
 import { getTopic, getTopicParams } from "@/content/categories";
 import { hasTopicContent, TopicArticle } from "@/content/topicContent";
 
@@ -54,7 +55,7 @@ async function TopicPageContent({ params }: TopicPageProps) {
 
 export default function TopicPage({ params }: TopicPageProps) {
   return (
-    <Suspense fallback={<PlatformShell />}>
+    <Suspense fallback={<RouteLoading />}>
       <TopicPageContent params={params} />
     </Suspense>
   );
